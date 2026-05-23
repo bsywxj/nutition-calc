@@ -1,0 +1,214 @@
+<!-- 营养计算器首页 -->
+<view class="container">
+
+  <!-- 搜索区域 -->
+  <view class="search-section">
+    <view class="search-box">
+      <view class="search-icon">🔍</view>
+      <input
+        class="search-input"
+        placeholder="搜索食物，如：鸡胸肉、米饭"
+        placeholder-class="search-placeholder"
+        value="{{keyword}}"
+        bindinput="onSearchInput"
+        bindfocus="onSearchFocus"
+        bindblur="onSearchBlur"
+        confirm-type="search"
+      />
+      <view class="search-clear" wx:if="{{keyword}}" bindtap="onSearchClear">✕</view>
+    </view>
+  </view>
+
+  <!-- 分类筛选 -->
+  <scroll-view class="category-scroll" scroll-x enable-flex>
+    <view
+      class="category-tag {{activeCategory === item ? 'category-active' : ''}}"
+      wx:for="{{categories}}"
+      wx:key="*this"
+      data-category="{{item}}"
+      bindtap="onCategoryTap"
+    >{{item}}</view>
+  </scroll-view>
+
+  <!-- 搜索结果浮层 -->
+  <view class="search-results" wx:if="{{showSearchPanel && searchResults.length > 0}}">
+    <view class="search-result-item"
+      wx:for="{{searchResults}}"
+      wx:key="name"
+      data-name="{{item.name}}"
+      bindtap="onFoodSelect"
+    >
+      <view class="result-left">
+        <text class="result-name">{{item.name}}</text>
+        <text class="result-category">{{item.category}}</text>
+      </view>
+      <view class="result-right">
+        <text class="result-cal">{{item.calories}}千卡/100g</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="search-empty" wx:if="{{showSearchPanel && keyword && searchResults.length === 0}}">
+    <text>未找到"{{keyword}}"，试试其他关键词</text>
+  </view>
+
+  <!-- 热门推荐（无搜索时显示） -->
+  <view class="hot-section" wx:if="{{!keyword && !showSearchPanel}}">
+    <view class="section-title">🔥 常见食物</view>
+    <view class="hot-grid">
+      <view class="hot-item"
+        wx:for="{{hotFoods}}"
+        wx:key="name"
+        data-name="{{item.name}}"
+        bindtap="onHotFoodTap"
+      >
+        <text class="hot-name">{{item.name}}</text>
+        <text class="hot-cal">{{item.calories}}kcal</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 营养汇总面板 -->
+  <view class="summary-card" wx:if="{{foodList.length > 0}}">
+    <view class="summary-header">
+      <text class="summary-title">今日摄入</text>
+      <view class="clear-btn" bindtap="onClearAll">清空</view>
+    </view>
+
+    <!-- 热量 -->
+    <view class="calories-row">
+      <text class="calories-num">{{totalCalories}}</text>
+      <text class="calories-unit">千卡</text>
+    </view>
+
+    <!-- 三大营养素 -->
+    <view class="macro-row">
+      <view class="macro-item macro-carb">
+        <view class="macro-bar-bg">
+          <view class="macro-bar" style="width: {{totalCarb / (totalCarb + totalFat + totalProtein + 0.01) * 100}}%"></view>
+        </view>
+        <view class="macro-info">
+          <text class="macro-label">碳水</text>
+          <text class="macro-value">{{totalCarb}}g</text>
+        </view>
+      </view>
+      <view class="macro-item macro-fat">
+        <view class="macro-bar-bg">
+          <view class="macro-bar" style="width: {{totalFat / (totalCarb + totalFat + totalProtein + 0.01) * 100}}%"></view>
+        </view>
+        <view class="macro-info">
+          <text class="macro-label">脂肪</text>
+          <text class="macro-value">{{totalFat}}g</text>
+        </view>
+      </view>
+      <view class="macro-item macro-protein">
+        <view class="macro-bar-bg">
+          <view class="macro-bar" style="width: {{totalProtein / (totalCarb + totalFat + totalProtein + 0.01) * 100}}%"></view>
+        </view>
+        <view class="macro-info">
+          <text class="macro-label">蛋白质</text>
+          <text class="macro-value">{{totalProtein}}g</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 食物列表 -->
+  <view class="food-list" wx:if="{{foodList.length > 0}}">
+    <view class="section-title">📋 食物明细</view>
+    <view class="food-item" wx:for="{{foodList}}" wx:key="id">
+      <view class="food-item-left">
+        <text class="food-item-name">{{item.name}}</text>
+        <text class="food-item-grams">{{item.grams}}g</text>
+      </view>
+      <view class="food-item-nutrients">
+        <text class="nutrient carb">碳{{item.carb}}g</text>
+        <text class="nutrient fat">脂{{item.fat}}g</text>
+        <text class="nutrient protein">蛋{{item.protein}}g</text>
+        <text class="nutrient cal">{{item.calories}}kcal</text>
+      </view>
+      <view class="food-item-delete" data-id="{{item.id}}" bindtap="onFoodDelete">×</view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:if="{{foodList.length === 0 && !keyword}}">
+    <view class="empty-icon">🍽️</view>
+    <text class="empty-text">搜索并添加食物，开始记录营养摄入</text>
+  </view>
+
+  <!-- 添加食物弹窗 -->
+  <view class="add-panel-mask" wx:if="{{showAddPanel}}" bindtap="onCloseAddPanel"></view>
+  <view class="add-panel {{showAddPanel ? 'add-panel-show' : ''}}">
+    <view class="add-panel-header">
+      <text class="add-panel-title">添加食物</text>
+      <view class="add-panel-close" bindtap="onCloseAddPanel">✕</view>
+    </view>
+
+    <view class="add-panel-body" wx:if="{{selectedFood}}">
+      <!-- 食物信息 -->
+      <view class="add-food-info">
+        <view class="add-food-name">{{selectedFood.name}}</view>
+        <view class="add-food-meta">
+          <text>{{selectedFood.category}}</text>
+          <text>·</text>
+          <text>{{selectedFood.calories}}千卡/100g</text>
+        </view>
+        <view class="add-food-macro">
+          <text class="add-macro carb">碳水 {{selectedFood.carb}}g</text>
+          <text class="add-macro fat">脂肪 {{selectedFood.fat}}g</text>
+          <text class="add-macro protein">蛋白质 {{selectedFood.protein}}g</text>
+        </view>
+      </view>
+
+      <!-- 克数输入 -->
+      <view class="grams-section">
+        <text class="grams-label">摄入量（克）</text>
+        <view class="grams-input-row">
+          <view class="grams-step" data-step="-10" bindtap="onGramsStep">-10</view>
+          <input
+            class="grams-input"
+            type="number"
+            value="{{inputGrams}}"
+            bindinput="onGramsInput"
+          />
+          <view class="grams-step" data-step="10" bindtap="onGramsStep">+10</view>
+        </view>
+        <view class="quick-grams">
+          <view class="quick-btn" data-grams="50" bindtap="onQuickGrams">50g</view>
+          <view class="quick-btn" data-grams="100" bindtap="onQuickGrams">100g</view>
+          <view class="quick-btn" data-grams="150" bindtap="onQuickGrams">150g</view>
+          <view class="quick-btn" data-grams="200" bindtap="onQuickGrams">200g</view>
+          <view class="quick-btn" data-grams="300" bindtap="onQuickGrams">300g</view>
+        </view>
+      </view>
+
+      <!-- 预计营养 -->
+      <view class="preview-section">
+        <text class="preview-title">预计摄入</text>
+        <view class="preview-row">
+          <view class="preview-item">
+            <text class="preview-value">{{previewCarb}}</text>
+            <text class="preview-label">碳水(g)</text>
+          </view>
+          <view class="preview-item">
+            <text class="preview-value">{{previewFat}}</text>
+            <text class="preview-label">脂肪(g)</text>
+          </view>
+          <view class="preview-item">
+            <text class="preview-value">{{previewProtein}}</text>
+            <text class="preview-label">蛋白质(g)</text>
+          </view>
+          <view class="preview-item">
+            <text class="preview-value">{{previewCalories}}</text>
+            <text class="preview-label">热量(kcal)</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 确认按钮 -->
+      <view class="confirm-btn" bindtap="onConfirmAdd">确认添加</view>
+    </view>
+  </view>
+
+</view>

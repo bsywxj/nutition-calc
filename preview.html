@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>营养计算器 - 小程序预览</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background: #f0f0f0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+.phone-frame {
+  width: 375px;
+  height: 812px;
+  background: #f5f5f5;
+  border-radius: 40px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  position: relative;
+  border: 8px solid #1a1a1a;
+}
+.phone-status {
+  height: 44px;
+  background: #4CAF50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.phone-content {
+  height: calc(100% - 44px);
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: 40px;
+}
+.phone-content::-webkit-scrollbar { width: 0; }
+
+/* 搜索 */
+.search-box {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 16px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+  margin-bottom: 12px;
+}
+.search-icon { margin-right: 8px; font-size: 14px; }
+.search-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: #333;
+  background: transparent;
+}
+.search-input::placeholder { color: #bbb; }
+
+/* 分类 */
+.category-scroll {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.category-scroll::-webkit-scrollbar { height: 0; }
+.category-tag {
+  flex-shrink: 0;
+  padding: 5px 14px;
+  font-size: 12px;
+  color: #666;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid #e8e8e8;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.category-tag.active {
+  color: #fff;
+  background: #4CAF50;
+  border-color: #4CAF50;
+}
+
+/* 热门 */
+.section-title { font-size: 15px; font-weight: 600; color: #333; margin-bottom: 12px; }
+.hot-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.hot-item {
+  background: #fff;
+  padding: 10px 14px;
+  border-radius: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  cursor: pointer;
+  transition: transform 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.hot-item:active { transform: scale(0.97); }
+.hot-name { font-size: 13px; color: #333; font-weight: 500; }
+.hot-cal { font-size: 11px; color: #999; margin-top: 2px; }
+
+/* 汇总卡片 */
+.summary-card {
+  background: linear-gradient(135deg, #4CAF50, #66BB6A);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(76,175,80,0.3);
+}
+.summary-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.summary-title { font-size: 14px; font-weight: 600; opacity: 0.9; }
+.clear-btn {
+  font-size: 12px;
+  opacity: 0.8;
+  padding: 3px 10px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.calories-row { display: flex; align-items: baseline; margin-bottom: 16px; }
+.calories-num { font-size: 40px; font-weight: 700; line-height: 1; }
+.calories-unit { font-size: 12px; margin-left: 4px; opacity: 0.8; }
+.macro-row { display: flex; flex-direction: column; gap: 10px; }
+.macro-item { display: flex; align-items: center; gap: 10px; }
+.macro-bar-bg {
+  flex: 1;
+  height: 6px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.macro-bar { height: 100%; border-radius: 3px; min-width: 2px; }
+.macro-carb .macro-bar { background: #FFE082; }
+.macro-fat .macro-bar { background: #FF8A80; }
+.macro-protein .macro-bar { background: #82B1FF; }
+.macro-info { display: flex; justify-content: space-between; width: 90px; flex-shrink: 0; }
+.macro-label { font-size: 12px; opacity: 0.9; }
+.macro-value { font-size: 12px; font-weight: 600; }
+
+/* 食物列表 */
+.food-item {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.food-item-left { flex-shrink: 0; margin-right: 12px; }
+.food-item-name { font-size: 14px; font-weight: 500; color: #333; display: block; }
+.food-item-grams { font-size: 11px; color: #999; margin-top: 2px; display: block; }
+.food-item-nutrients { flex: 1; display: flex; gap: 4px; flex-wrap: wrap; }
+.nutrient { font-size: 11px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+.nutrient.carb { color: #F57C00; background: #FFF3E0; }
+.nutrient.fat { color: #D32F2F; background: #FFEBEE; }
+.nutrient.protein { color: #1565C0; background: #E3F2FD; }
+.nutrient.cal { color: #666; background: #f5f5f5; }
+.food-item-delete { font-size: 18px; color: #ccc; padding: 4px; margin-left: 6px; cursor: pointer; }
+
+/* 弹窗 */
+.add-panel-mask {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  display: none;
+}
+.add-panel {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  background: #fff;
+  border-radius: 24px 24px 0 0;
+  z-index: 101;
+  transform: translateY(100%);
+  transition: transform 0.3s ease;
+  padding: 20px 20px 30px;
+}
+.add-panel-show { transform: translateY(0); }
+.add-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.add-panel-title { font-size: 16px; font-weight: 600; color: #333; }
+.add-panel-close { font-size: 16px; color: #999; cursor: pointer; }
+
+.add-food-info {
+  background: #f8f9f8;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.add-food-name { font-size: 18px; font-weight: 600; color: #333; margin-bottom: 4px; }
+.add-food-meta { display: flex; gap: 6px; font-size: 12px; color: #999; margin-bottom: 10px; }
+.add-food-macro { display: flex; gap: 12px; }
+.add-macro { font-size: 12px; padding: 3px 10px; border-radius: 6px; }
+.add-macro.carb { color: #F57C00; background: #FFF3E0; }
+.add-macro.fat { color: #D32F2F; background: #FFEBEE; }
+.add-macro.protein { color: #1565C0; background: #E3F2FD; }
+
+.grams-section { margin-bottom: 20px; }
+.grams-label { font-size: 14px; color: #333; font-weight: 500; margin-bottom: 10px; display: block; }
+.grams-input-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.grams-step {
+  width: 50px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  background: #f0f0f0; border-radius: 8px; font-size: 13px; color: #666;
+  cursor: pointer; flex-shrink: 0;
+}
+.grams-step:hover { background: #e0e0e0; }
+.grams-input {
+  flex: 1; height: 40px; text-align: center; font-size: 20px; font-weight: 600;
+  color: #333; background: #f8f9f8; border-radius: 8px; border: 1px solid #e8e8e8;
+  outline: none;
+}
+.quick-grams { display: flex; gap: 8px; }
+.quick-btn {
+  flex: 1; height: 34px; display: flex; align-items: center; justify-content: center;
+  background: #f8f9f8; border-radius: 8px; font-size: 12px; color: #666;
+  border: 1px solid #e8e8e8; cursor: pointer;
+}
+.quick-btn:hover { background: #E8F5E9; border-color: #4CAF50; color: #4CAF50; }
+
+.preview-section { margin-bottom: 20px; }
+.preview-title { font-size: 14px; color: #333; font-weight: 500; margin-bottom: 10px; display: block; }
+.preview-row { display: flex; gap: 8px; }
+.preview-item {
+  flex: 1; background: #f8f9f8; border-radius: 8px; padding: 12px 8px; text-align: center;
+}
+.preview-value { font-size: 18px; font-weight: 700; color: #333; display: block; margin-bottom: 2px; }
+.preview-label { font-size: 10px; color: #999; }
+
+.confirm-btn {
+  width: 100%; height: 48px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #4CAF50, #66BB6A); color: #fff;
+  font-size: 16px; font-weight: 600; border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(76,175,80,0.3); cursor: pointer; border: none;
+}
+.confirm-btn:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <div class="phone-status">营养计算器</div>
+  <div class="phone-content" id="app">
+    <!-- 搜索 -->
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" placeholder="搜索食物，如：鸡胸肉、米饭" id="searchInput" oninput="onSearch()" onfocus="onSearchFocus()" />
+    </div>
+
+    <!-- 分类 -->
+    <div class="category-scroll" id="categoryScroll"></div>
+
+    <!-- 搜索结果 -->
+    <div id="searchResults" style="display:none; background:#fff; border-radius:12px; margin-bottom:16px; overflow:hidden; box-shadow:0 1px 6px rgba(0,0,0,0.06);"></div>
+
+    <!-- 热门推荐 -->
+    <div id="hotSection">
+      <div class="section-title">🔥 常见食物</div>
+      <div class="hot-grid" id="hotGrid"></div>
+    </div>
+
+    <!-- 汇总 -->
+    <div id="summaryCard" style="display:none;"></div>
+
+    <!-- 食物列表 -->
+    <div id="foodList" style="display:none;">
+      <div class="section-title">📋 食物明细</div>
+      <div id="foodListContent"></div>
+    </div>
+  </div>
+
+  <!-- 添加弹窗 -->
+  <div class="add-panel-mask" id="panelMask" onclick="closePanel()"></div>
+  <div class="add-panel" id="addPanel">
+    <div class="add-panel-header">
+      <span class="add-panel-title">添加食物</span>
+      <span class="add-panel-close" onclick="closePanel()">✕</span>
+    </div>
+    <div id="panelBody"></div>
+  </div>
+</div>
+
+<script>
+const foods = [
+  {name:'白米饭',category:'主食',carb:25.9,fat:0.3,protein:2.6,calories:116},
+  {name:'馒头',category:'主食',carb:47.0,fat:1.1,protein:7.0,calories:221},
+  {name:'面条(煮)',category:'主食',carb:24.3,fat:0.4,protein:2.7,calories:110},
+  {name:'红薯',category:'主食',carb:23.1,fat:0.2,protein:1.1,calories:99},
+  {name:'土豆',category:'主食',carb:16.5,fat:0.2,protein:2.0,calories:76},
+  {name:'玉米',category:'主食',carb:22.8,fat:1.2,protein:4.0,calories:112},
+  {name:'燕麦片',category:'主食',carb:66.3,fat:6.7,protein:13.5,calories:377},
+  {name:'全麦面包',category:'主食',carb:50.0,fat:3.5,protein:9.2,calories:246},
+  {name:'鸡胸肉',category:'肉类',carb:0.6,fat:1.9,protein:24.6,calories:118},
+  {name:'鸡腿肉',category:'肉类',carb:0,fat:7.2,protein:20.2,calories:146},
+  {name:'猪瘦肉',category:'肉类',carb:0.7,fat:6.2,protein:20.3,calories:143},
+  {name:'牛瘦肉',category:'肉类',carb:0,fat:2.3,protein:20.2,calories:106},
+  {name:'牛排',category:'肉类',carb:0,fat:10.0,protein:22.0,calories:178},
+  {name:'三文鱼',category:'海鲜',carb:0,fat:7.8,protein:19.8,calories:149},
+  {name:'虾仁',category:'海鲜',carb:0,fat:0.6,protein:20.3,calories:87},
+  {name:'鲈鱼',category:'海鲜',carb:0,fat:3.4,protein:18.6,calories:105},
+  {name:'鸡蛋(全蛋)',category:'蛋奶',carb:1.5,fat:9.0,protein:12.7,calories:138},
+  {name:'鸡蛋清',category:'蛋奶',carb:1.5,fat:0.1,protein:11.6,calories:54},
+  {name:'牛奶',category:'蛋奶',carb:3.4,fat:3.2,protein:3.0,calories:54},
+  {name:'脱脂牛奶',category:'蛋奶',carb:5.0,fat:0.3,protein:3.4,calories:35},
+  {name:'酸奶(原味)',category:'蛋奶',carb:7.0,fat:2.7,protein:3.1,calories:65},
+  {name:'豆腐',category:'豆制品',carb:2.8,fat:3.7,protein:6.6,calories:69},
+  {name:'豆浆',category:'豆制品',carb:1.1,fat:0.7,protein:1.8,calories:15},
+  {name:'西兰花',category:'蔬菜',carb:4.3,fat:0.2,protein:3.2,calories:33},
+  {name:'菠菜',category:'蔬菜',carb:3.6,fat:0.3,protein:2.6,calories:28},
+  {name:'西红柿',category:'蔬菜',carb:3.5,fat:0.2,protein:0.9,calories:19},
+  {name:'黄瓜',category:'蔬菜',carb:2.9,fat:0.2,protein:0.8,calories:15},
+  {name:'苹果',category:'水果',carb:13.5,fat:0.1,protein:0.2,calories:53},
+  {name:'香蕉',category:'水果',carb:22.0,fat:0.2,protein:1.4,calories:93},
+  {name:'橙子',category:'水果',carb:11.1,fat:0.2,protein:0.8,calories:48},
+  {name:'蓝莓',category:'水果',carb:14.5,fat:0.3,protein:0.7,calories:57},
+  {name:'核桃',category:'坚果',carb:9.6,fat:58.8,protein:14.9,calories:627},
+  {name:'杏仁',category:'坚果',carb:9.6,fat:45.4,protein:22.0,calories:529},
+  {name:'花生',category:'坚果',carb:13.3,fat:44.4,protein:24.8,calories:563},
+  {name:'乳清蛋白粉',category:'健身',carb:3.5,fat:1.5,protein:80.0,calories:380},
+  {name:'牛油果',category:'健身',carb:5.3,fat:15.3,protein:2.0,calories:161},
+];
+
+const categories = ['全部', ...new Set(foods.map(f=>f.category))];
+const hotNames = ['白米饭','鸡胸肉','鸡蛋(全蛋)','牛奶','西兰花','香蕉','燕麦片','三文鱼','红薯','酸奶(原味)'];
+const hotFoods = foods.filter(f=>hotNames.includes(f.name));
+
+let foodList = [];
+let activeCategory = '全部';
+let selectedFood = null;
+let inputGrams = 100;
+
+// 初始化分类
+function initCategories() {
+  const el = document.getElementById('categoryScroll');
+  el.innerHTML = categories.map(c =>
+    `<span class="category-tag ${c===activeCategory?'active':''}" onclick="setCategory('${c}')">${c}</span>`
+  ).join('');
+}
+
+// 初始化热门
+function initHot() {
+  const el = document.getElementById('hotGrid');
+  el.innerHTML = hotFoods.map(f =>
+    `<div class="hot-item" onclick="selectFood('${f.name}')"><span class="hot-name">${f.name}</span><span class="hot-cal">${f.calories}kcal</span></div>`
+  ).join('');
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  initCategories();
+  onSearch();
+}
+
+function onSearch() {
+  const kw = document.getElementById('searchInput').value.trim();
+  const resultsEl = document.getElementById('searchResults');
+  const hotEl = document.getElementById('hotSection');
+
+  if (!kw) {
+    resultsEl.style.display = 'none';
+    hotEl.style.display = 'block';
+    return;
+  }
+  hotEl.style.display = 'none';
+  let results = foods;
+  if (activeCategory !== '全部') results = results.filter(f => f.category === activeCategory);
+  results = results.filter(f => f.name.includes(kw) || f.category.includes(kw));
+  if (results.length > 0) {
+    resultsEl.style.display = 'block';
+    resultsEl.innerHTML = results.map(f => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f0f0;cursor:pointer" onclick="selectFood('${f.name}')">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:14px;font-weight:500;color:#333">${f.name}</span>
+          <span style="font-size:11px;color:#999;background:#f5f5f5;padding:2px 8px;border-radius:4px">${f.category}</span>
+        </div>
+        <span style="font-size:12px;color:#999">${f.calories}千卡/100g</span>
+      </div>
+    `).join('');
+  } else {
+    resultsEl.style.display = 'block';
+    resultsEl.innerHTML = '<div style="padding:24px;text-align:center;color:#999;font-size:13px">未找到"' + kw + '"</div>';
+  }
+}
+
+function onSearchFocus() { onSearch(); }
+
+function selectFood(name) {
+  selectedFood = foods.find(f => f.name === name);
+  if (!selectedFood) return;
+  inputGrams = 100;
+  showPanel();
+}
+
+function showPanel() {
+  document.getElementById('panelMask').style.display = 'block';
+  const panel = document.getElementById('addPanel');
+  panel.classList.add('add-panel-show');
+  renderPanelBody();
+}
+
+function closePanel() {
+  document.getElementById('panelMask').style.display = 'none';
+  document.getElementById('addPanel').classList.remove('add-panel-show');
+  selectedFood = null;
+}
+
+function renderPanelBody() {
+  const f = selectedFood;
+  if (!f) return;
+  const ratio = inputGrams / 100;
+  document.getElementById('panelBody').innerHTML = `
+    <div class="add-food-info">
+      <div class="add-food-name">${f.name}</div>
+      <div class="add-food-meta"><span>${f.category}</span><span>·</span><span>${f.calories}千卡/100g</span></div>
+      <div class="add-food-macro">
+        <span class="add-macro carb">碳水 ${f.carb}g</span>
+        <span class="add-macro fat">脂肪 ${f.fat}g</span>
+        <span class="add-macro protein">蛋白质 ${f.protein}g</span>
+      </div>
+    </div>
+    <div class="grams-section">
+      <span class="grams-label">摄入量（克）</span>
+      <div class="grams-input-row">
+        <div class="grams-step" onclick="stepGrams(-10)">-10</div>
+        <input class="grams-input" type="number" value="${inputGrams}" id="gramsInput" oninput="updateGrams()" />
+        <div class="grams-step" onclick="stepGrams(10)">+10</div>
+      </div>
+      <div class="quick-grams">
+        <div class="quick-btn" onclick="setGrams(50)">50g</div>
+        <div class="quick-btn" onclick="setGrams(100)">100g</div>
+        <div class="quick-btn" onclick="setGrams(150)">150g</div>
+        <div class="quick-btn" onclick="setGrams(200)">200g</div>
+        <div class="quick-btn" onclick="setGrams(300)">300g</div>
+      </div>
+    </div>
+    <div class="preview-section">
+      <span class="preview-title">预计摄入</span>
+      <div class="preview-row">
+        <div class="preview-item"><span class="preview-value">${(f.carb*ratio).toFixed(1)}</span><span class="preview-label">碳水(g)</span></div>
+        <div class="preview-item"><span class="preview-value">${(f.fat*ratio).toFixed(1)}</span><span class="preview-label">脂肪(g)</span></div>
+        <div class="preview-item"><span class="preview-value">${(f.protein*ratio).toFixed(1)}</span><span class="preview-label">蛋白质(g)</span></div>
+        <div class="preview-item"><span class="preview-value">${(f.calories*ratio).toFixed(0)}</span><span class="preview-label">热量(kcal)</span></div>
+      </div>
+    </div>
+    <button class="confirm-btn" onclick="confirmAdd()">确认添加</button>
+  `;
+}
+
+function stepGrams(step) {
+  inputGrams = Math.max(1, inputGrams + step);
+  renderPanelBody();
+}
+function setGrams(g) {
+  inputGrams = g;
+  renderPanelBody();
+}
+function updateGrams() {
+  inputGrams = parseInt(document.getElementById('gramsInput').value) || 0;
+  renderPanelBody();
+}
+
+function confirmAdd() {
+  if (!selectedFood) return;
+  const ratio = inputGrams / 100;
+  foodList.push({
+    id: Date.now(),
+    name: selectedFood.name,
+    grams: inputGrams,
+    carb: +(selectedFood.carb * ratio).toFixed(1),
+    fat: +(selectedFood.fat * ratio).toFixed(1),
+    protein: +(selectedFood.protein * ratio).toFixed(1),
+    calories: +(selectedFood.calories * ratio).toFixed(0),
+  });
+  closePanel();
+  document.getElementById('searchInput').value = '';
+  document.getElementById('searchResults').style.display = 'none';
+  document.getElementById('hotSection').style.display = 'block';
+  renderFoodList();
+}
+
+function renderFoodList() {
+  if (foodList.length === 0) {
+    document.getElementById('summaryCard').style.display = 'none';
+    document.getElementById('foodList').style.display = 'none';
+    return;
+  }
+  let tCarb=0, tFat=0, tProtein=0, tCal=0;
+  foodList.forEach(f => { tCarb+=f.carb; tFat+=f.fat; tProtein+=f.protein; tCal+=parseInt(f.calories); });
+  const total = tCarb + tFat + tProtein + 0.01;
+
+  document.getElementById('summaryCard').style.display = 'block';
+  document.getElementById('summaryCard').innerHTML = `
+    <div class="summary-card">
+      <div class="summary-header">
+        <span class="summary-title">今日摄入</span>
+        <span class="clear-btn" onclick="clearAll()">清空</span>
+      </div>
+      <div class="calories-row">
+        <span class="calories-num">${tCal}</span>
+        <span class="calories-unit">千卡</span>
+      </div>
+      <div class="macro-row">
+        <div class="macro-item macro-carb">
+          <div class="macro-bar-bg"><div class="macro-bar" style="width:${tCarb/total*100}%"></div></div>
+          <div class="macro-info"><span class="macro-label">碳水</span><span class="macro-value">${tCarb.toFixed(1)}g</span></div>
+        </div>
+        <div class="macro-item macro-fat">
+          <div class="macro-bar-bg"><div class="macro-bar" style="width:${tFat/total*100}%"></div></div>
+          <div class="macro-info"><span class="macro-label">脂肪</span><span class="macro-value">${tFat.toFixed(1)}g</span></div>
+        </div>
+        <div class="macro-item macro-protein">
+          <div class="macro-bar-bg"><div class="macro-bar" style="width:${tProtein/total*100}%"></div></div>
+          <div class="macro-info"><span class="macro-label">蛋白质</span><span class="macro-value">${tProtein.toFixed(1)}g</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('foodList').style.display = 'block';
+  document.getElementById('foodListContent').innerHTML = foodList.map(f => `
+    <div class="food-item">
+      <div class="food-item-left">
+        <span class="food-item-name">${f.name}</span>
+        <span class="food-item-grams">${f.grams}g</span>
+      </div>
+      <div class="food-item-nutrients">
+        <span class="nutrient carb">碳${f.carb}g</span>
+        <span class="nutrient fat">脂${f.fat}g</span>
+        <span class="nutrient protein">蛋${f.protein}g</span>
+        <span class="nutrient cal">${f.calories}kcal</span>
+      </div>
+      <span class="food-item-delete" onclick="deleteFood(${f.id})">×</span>
+    </div>
+  `).join('');
+}
+
+function deleteFood(id) {
+  foodList = foodList.filter(f => f.id !== id);
+  renderFoodList();
+}
+
+function clearAll() {
+  if (foodList.length === 0) return;
+  foodList = [];
+  renderFoodList();
+}
+
+initCategories();
+initHot();
+</script>
+
+</body>
+</html>
